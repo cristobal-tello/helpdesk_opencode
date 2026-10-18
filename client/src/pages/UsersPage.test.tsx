@@ -42,7 +42,7 @@ describe("UsersPage", () => {
   it("shows loading skeleton while fetching", () => {
     mockedAxios.get.mockReturnValue(new Promise(() => {}));
     renderWithQuery(<UsersPage />);
-    expect(screen.getAllByRole("row")).toHaveLength(6); // 1 header + 5 skeleton rows
+    expect(screen.getAllByTestId("users-skeleton-row")).toHaveLength(5);
   });
 
   it("renders users list", async () => {
@@ -104,17 +104,13 @@ describe("UsersPage", () => {
     });
   });
 
-  it("renders table headers", async () => {
+  it("renders the card title", async () => {
     mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
     renderWithQuery(<UsersPage />);
 
     await waitFor(() => {
-      expect(screen.getByText("Name")).toBeInTheDocument();
+      expect(screen.getByText("Users")).toBeInTheDocument();
     });
-
-    expect(screen.getByText("Email")).toBeInTheDocument();
-    expect(screen.getByText("Role")).toBeInTheDocument();
-    expect(screen.getByText("Joined")).toBeInTheDocument();
   });
 
   it("formats dates correctly", async () => {

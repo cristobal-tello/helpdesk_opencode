@@ -4,7 +4,7 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./auth";
-import { usersRouter } from "./modules/users";
+import { usersRouter } from "./routes";
 import { errorHandler } from "./middleware/error";
 
 if (

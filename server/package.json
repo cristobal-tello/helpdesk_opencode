@@ -11,6 +11,7 @@
   "dependencies": {
     "@prisma/client": "^6.9.0",
     "better-auth": "^1.7.6",
+    "core": "workspace:*",
     "cors": "^2.8.5",
     "express": "^5.1.0",
     "express-rate-limit": "^8.7.0",

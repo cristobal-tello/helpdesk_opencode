@@ -1,1 +1,1 @@
-export { default as usersRouter } from "./users.routes";
+export { createUser, listUsers } from "./users.service";
