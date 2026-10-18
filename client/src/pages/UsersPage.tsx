@@ -8,6 +8,7 @@ import { Plus, Shield, User as UserIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Role } from "@/lib/roles";
 import {
   Dialog,
   DialogContent,
@@ -21,7 +22,7 @@ interface User {
   id: string;
   name: string;
   email: string;
-  role: "admin" | "agent";
+  role: Role;
   createdAt: string;
 }
 
@@ -39,7 +40,10 @@ const api = axios.create({
 const createUserSchema = z.object({
   name: z.string().trim().min(3, "Name must be at least 3 characters"),
   email: z.email("Invalid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .refine((value) => value.trim().length > 0, "Password cannot be only spaces"),
 });
 
 type CreateUserValues = z.infer<typeof createUserSchema>;
@@ -274,11 +278,11 @@ export default function UsersPage() {
                 <td className="px-4 py-3">
                   <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium capitalize"
                     style={{
-                      backgroundColor: user.role === "admin" ? "var(--color-primary)" : "var(--color-muted)",
-                      color: user.role === "admin" ? "var(--color-primary-foreground)" : "var(--color-muted-foreground)",
+                      backgroundColor: user.role === Role.admin ? "var(--color-primary)" : "var(--color-muted)",
+                      color: user.role === Role.admin ? "var(--color-primary-foreground)" : "var(--color-muted-foreground)",
                     }}
                   >
-                    {user.role === "admin" ? <Shield className="h-3 w-3" /> : <UserIcon className="h-3 w-3" />}
+                    {user.role === Role.admin ? <Shield className="h-3 w-3" /> : <UserIcon className="h-3 w-3" />}
                     {user.role}
                   </span>
                 </td>

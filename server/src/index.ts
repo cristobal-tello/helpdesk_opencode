@@ -4,7 +4,8 @@ import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { toNodeHandler } from "better-auth/node";
 import { auth } from "./auth";
-import usersRouter from "./routes/users";
+import { usersRouter } from "./modules/users";
+import { errorHandler } from "./middleware/error";
 
 if (
   !process.env.BETTER_AUTH_SECRET ||
@@ -47,6 +48,9 @@ app.use("/api/users", usersRouter);
 app.get("/api/health", (_req, res) => {
   res.json({ status: "ok" });
 });
+
+// Must stay last: Express 5 sends async route/middleware rejections here.
+app.use(errorHandler);
 
 app.listen(port, () => {
   console.log(`Server running on http://localhost:${port}`);

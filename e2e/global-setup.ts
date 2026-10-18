@@ -11,6 +11,7 @@ import { writeFileSync, unlinkSync } from "fs";
 import path from "path";
 import os from "os";
 import dotenv from "dotenv";
+import { Role } from "../client/src/lib/roles";
 
 dotenv.config({ path: path.resolve(__dirname, "../server/.env") });
 
@@ -25,7 +26,7 @@ function upsertUser(opts: {
   email: string;
   password: string;
   name: string;
-  role: "admin" | "agent";
+  role: Role;
 }): void {
   const script = `
 import { PrismaClient } from './src/generated/prisma/client.ts';
@@ -35,7 +36,7 @@ const prisma = new PrismaClient();
 const email = "${opts.email}";
 const password = "${opts.password}";
 const name = "${opts.name}";
-const role = "${opts.role}";
+const role = ${JSON.stringify(opts.role)};
 
 try {
   const hashed = await hashPassword(password);
@@ -97,6 +98,6 @@ try {
 }
 
 export default async function globalSetup() {
-  upsertUser({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD, name: "Admin", role: "admin" });
-  upsertUser({ email: AGENT_EMAIL, password: AGENT_PASSWORD, name: "Agent", role: "agent" });
+  upsertUser({ email: ADMIN_EMAIL, password: ADMIN_PASSWORD, name: "Admin", role: Role.admin });
+  upsertUser({ email: AGENT_EMAIL, password: AGENT_PASSWORD, name: "Agent", role: Role.agent });
 }

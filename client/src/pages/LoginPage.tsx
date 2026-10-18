@@ -9,7 +9,10 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
 const loginSchema = z.object({
   email: z.email("Invalid email address"),
-  password: z.string().min(1, "Password is required"),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .refine((value) => value.trim().length > 0, "Password cannot be only spaces"),
 });
 
 type LoginForm = z.infer<typeof loginSchema>;

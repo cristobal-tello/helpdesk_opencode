@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from "react-router";
 import { useSession } from "@/lib/auth-client";
+import { isAdmin } from "@/lib/roles";
 import Layout from "@/components/Layout";
 import LoginPage from "@/pages/LoginPage";
 import HomePage from "@/pages/HomePage";
@@ -19,7 +20,7 @@ function AdminRoute({ children }: { children: React.ReactNode }) {
 
   if (isPending) return null;
   if (!session) return <Navigate to="/login" replace />;
-  if ((session.user as { role?: string }).role !== "admin") return <Navigate to="/" replace />;
+  if (!isAdmin(session.user)) return <Navigate to="/" replace />;
 
   return <>{children}</>;
 }

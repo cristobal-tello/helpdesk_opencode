@@ -1,12 +1,15 @@
 import { screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import axios from "axios";
 import { renderWithQuery } from "@/test/render";
+import { Role } from "@/lib/roles";
 import UsersPage from "./UsersPage";
 
 vi.mock("axios", () => {
   const mockAxios = {
     get: vi.fn(),
+    post: vi.fn(),
     create: vi.fn(() => mockAxios),
   };
   return { default: mockAxios };
@@ -19,14 +22,14 @@ const mockUsers = [
     id: "1",
     name: "Admin User",
     email: "admin@helpdesk.com",
-    role: "admin" as const,
+    role: Role.admin,
     createdAt: "2026-01-15T10:00:00Z",
   },
   {
     id: "2",
     name: "Agent User",
     email: "agent@helpdesk.com",
-    role: "agent" as const,
+    role: Role.agent,
     createdAt: "2026-02-20T14:30:00Z",
   },
 ];
@@ -122,5 +125,43 @@ describe("UsersPage", () => {
     await waitFor(() => {
       expect(screen.getByText(expectedDate)).toBeInTheDocument();
     });
+  });
+
+  it("rejects a whitespace-only name when creating a user", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: /add user/i }),
+    );
+    await user.type(screen.getByLabelText("Name"), "    ");
+    await user.type(screen.getByLabelText("Email address"), "new@helpdesk.com");
+    await user.type(screen.getByLabelText("Password"), "password1234");
+    await user.click(screen.getByRole("button", { name: /create user/i }));
+
+    expect(
+      await screen.findByText("Name must be at least 3 characters"),
+    ).toBeInTheDocument();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
+  });
+
+  it("rejects a whitespace-only password when creating a user", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: /add user/i }),
+    );
+    await user.type(screen.getByLabelText("Name"), "New Agent");
+    await user.type(screen.getByLabelText("Email address"), "new@helpdesk.com");
+    await user.type(screen.getByLabelText("Password"), "        ");
+    await user.click(screen.getByRole("button", { name: /create user/i }));
+
+    expect(
+      await screen.findByText("Password cannot be only spaces"),
+    ).toBeInTheDocument();
+    expect(mockedAxios.post).not.toHaveBeenCalled();
   });
 });

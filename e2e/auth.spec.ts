@@ -198,6 +198,18 @@ test.describe("Client-side form validation", () => {
     await expect(page).toHaveURL(/\/login/);
   });
 
+  test("whitespace-only password is rejected as 'Password cannot be only spaces'", async ({
+    page,
+  }) => {
+    await page.getByLabel("Email address").fill("valid@example.com");
+    await page.getByLabel("Password").fill("    ");
+    await page.getByRole("button", { name: "Sign in" }).click();
+    await expect(
+      page.getByText("Password cannot be only spaces"),
+    ).toBeVisible();
+    await expect(page).toHaveURL(/\/login/);
+  });
+
   test("validation errors disappear after correcting the field", async ({
     page,
   }) => {
