@@ -1,6 +1,21 @@
-import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import axios from "axios";
-import { Shield, User as UserIcon } from "lucide-react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { z } from "zod";
+import { Plus, Shield, User as UserIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 interface User {
   id: string;
@@ -21,6 +36,28 @@ const api = axios.create({
   withCredentials: true,
 });
 
+const createUserSchema = z.object({
+  name: z.string().trim().min(3, "Name must be at least 3 characters"),
+  email: z.email("Invalid email address"),
+  password: z.string().min(8, "Password must be at least 8 characters"),
+});
+
+type CreateUserValues = z.infer<typeof createUserSchema>;
+
+function getErrorMessage(error: unknown): string | undefined {
+  if (error && typeof error === "object") {
+    const response = (error as { response?: { data?: { error?: string } } }).response;
+    if (typeof response?.data?.error === "string") {
+      return response.data.error;
+    }
+    const message = (error as { message?: unknown }).message;
+    if (typeof message === "string" && message) {
+      return message;
+    }
+  }
+  return undefined;
+}
+
 function SkeletonRow() {
   return (
     <tr className="border-b last:border-0">
@@ -40,7 +77,125 @@ function SkeletonRow() {
   );
 }
 
+function CreateUserDialog({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const queryClient = useQueryClient();
+
+  const {
+    register,
+    handleSubmit,
+    reset,
+    formState: { errors },
+  } = useForm<CreateUserValues>({
+    resolver: zodResolver(createUserSchema),
+    defaultValues: { name: "", email: "", password: "" },
+  });
+
+  function handleOpenChange(next: boolean) {
+    if (!next) {
+      reset();
+      mutation.reset();
+    }
+    onOpenChange(next);
+  }
+
+  const mutation = useMutation({
+    mutationFn: (values: CreateUserValues) =>
+      api.post("/api/users", values).then((res) => res.data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      handleOpenChange(false);
+    },
+  });
+
+  const serverError = getErrorMessage(mutation.error);
+
+  return (
+    <Dialog open={open} onOpenChange={handleOpenChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Create user</DialogTitle>
+          <DialogDescription>
+            Add a new agent to the helpdesk. They can sign in with the password you set.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit((values) => mutation.mutate(values))} className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="name">Name</Label>
+            <Input
+              id="name"
+              type="text"
+              autoComplete="name"
+              aria-invalid={errors.name ? true : undefined}
+              {...register("name")}
+            />
+            {errors.name && (
+              <p className="text-sm text-destructive">{errors.name.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="email">Email address</Label>
+            <Input
+              id="email"
+              type="email"
+              autoComplete="email"
+              aria-invalid={errors.email ? true : undefined}
+              {...register("email")}
+            />
+            {errors.email && (
+              <p className="text-sm text-destructive">{errors.email.message}</p>
+            )}
+          </div>
+
+          <div className="space-y-2">
+            <Label htmlFor="password">Password</Label>
+            <Input
+              id="password"
+              type="password"
+              autoComplete="new-password"
+              aria-invalid={errors.password ? true : undefined}
+              {...register("password")}
+            />
+            {errors.password && (
+              <p className="text-sm text-destructive">{errors.password.message}</p>
+            )}
+          </div>
+
+          {serverError && (
+            <div className="rounded-md bg-destructive/10 p-3">
+              <p className="text-sm text-destructive">{serverError}</p>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+              disabled={mutation.isPending}
+            >
+              Cancel
+            </Button>
+            <Button type="submit" disabled={mutation.isPending}>
+              {mutation.isPending ? "Creating..." : "Create user"}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export default function UsersPage() {
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+
   const { data, isLoading, error } = useQuery<UsersResponse, Error>({
     queryKey: ["users"],
     queryFn: () => api.get("/api/users").then((res) => res.data),
@@ -90,9 +245,15 @@ export default function UsersPage() {
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold tracking-tight text-foreground">Users</h1>
-        <span className="text-sm text-muted-foreground">
-          {users.length} {users.length === 1 ? "user" : "users"}
-        </span>
+        <div className="flex items-center gap-3">
+          <span className="text-sm text-muted-foreground">
+            {users.length} {users.length === 1 ? "user" : "users"}
+          </span>
+          <Button onClick={() => setIsCreateOpen(true)}>
+            <Plus />
+            Add user
+          </Button>
+        </div>
       </div>
 
       <div className="overflow-auto">
@@ -136,6 +297,8 @@ export default function UsersPage() {
           </tbody>
         </table>
       </div>
+
+      <CreateUserDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
     </div>
   );
 }
