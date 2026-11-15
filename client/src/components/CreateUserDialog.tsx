@@ -87,6 +87,7 @@ export default function CreateUserDialog({
               type="text"
               autoComplete="name"
               aria-invalid={errors.name ? true : undefined}
+              className={errors.name ? "border-destructive" : undefined}
               {...register("name")}
             />
             {errors.name && (
@@ -101,6 +102,7 @@ export default function CreateUserDialog({
               type="email"
               autoComplete="email"
               aria-invalid={errors.email ? true : undefined}
+              className={errors.email ? "border-destructive" : undefined}
               {...register("email")}
             />
             {errors.email && (
@@ -115,6 +117,7 @@ export default function CreateUserDialog({
               type="password"
               autoComplete="new-password"
               aria-invalid={errors.password ? true : undefined}
+              className={errors.password ? "border-destructive" : undefined}
               {...register("password")}
             />
             {errors.password && (
