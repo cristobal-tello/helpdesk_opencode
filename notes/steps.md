@@ -67,3 +67,8 @@ bun run test:e2e:ui
 - Try/Catch is endpoint is not necesassary in express 5. It's automatically handle rejected promises. Make sure we don't use and clean the code where it is used and metion in claude.md
 - Move all user related endpoint to a separate module
 
+# 5.8 (not done yet)
+- use react hook form and zod for adding a new user. Mention this in AGENTS.md. 
+- createUserSchema already exist on the server. Extract that into a separate module in a package named 'core' and reference it in both client and server. Update AGENTS.md and add instrutions for defining zod schemas in the 'core' package and referencing them into both client and server. 
+- Extract the user form from userspage and put it into a separate module
+- Extract the users table and put it a separate module.

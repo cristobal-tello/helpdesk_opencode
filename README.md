@@ -39,6 +39,34 @@ e2e/      - Playwright E2E tests
 
 ## Getting Started
 
+### Option A: Using Docker & Make (Recommended - Fully Decoupled)
+
+To run the entire stack (PostgreSQL, Express backend, and React client) using Docker without installing dependencies locally:
+
+1. **Start all services**:
+   ```bash
+   make dev
+   ```
+
+2. **Seed the initial admin user** (in a separate terminal):
+   ```bash
+   make seed
+   ```
+
+   *(Other useful commands: `make down` to stop, `make logs` to view logs, `make clean` to reset everything).*
+
+3. **Access the application**:
+   - Frontend (Client): http://localhost:5174
+   - Backend API: http://localhost:3002/api/health
+
+> On first run, `make dev` copies `.env.docker.example` to `.env.docker` automatically.
+> The Prisma client is generated inside the `server` container on startup, so no local
+> Prisma/Bun install is required. `make clean` wipes the database volume as well.
+
+---
+
+### Option B: Local Setup
+
 1. **Install dependencies**
 
    ```bash
@@ -75,7 +103,7 @@ e2e/      - Playwright E2E tests
    cd client && bun run dev
    ```
 
-   The client runs on `http://localhost:5173` and proxies API requests to the server on port 3000.
+   The client runs on `http://localhost:5174` and proxies API requests to the server on port 3002.
 
 ### Required Environment Variables (Production)
 
