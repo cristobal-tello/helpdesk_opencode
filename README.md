@@ -45,23 +45,77 @@ To run the entire stack (PostgreSQL, Express backend, and React client) using Do
 
 1. **Start all services**:
    ```bash
-   make dev
+   make up        # same as `make dev`; always rebuilds
    ```
 
-2. **Seed the initial admin user** (in a separate terminal):
+2. **Seed the initial admin user** (in a separate terminal, once the server is healthy):
    ```bash
    make seed
    ```
-
-   *(Other useful commands: `make down` to stop, `make logs` to view logs, `make clean` to reset everything).*
 
 3. **Access the application**:
    - Frontend (Client): http://localhost:5174
    - Backend API: http://localhost:3002/api/health
 
-> On first run, `make dev` copies `.env.docker.example` to `.env.docker` automatically.
-> The Prisma client is generated inside the `server` container on startup, so no local
-> Prisma/Bun install is required. `make clean` wipes the database volume as well.
+Useful commands:
+
+| Command | What it does |
+|---|---|
+| `make down` | Stop the stack (keeps data) |
+| `make logs` | Follow the logs |
+| `make db` | Open `psql` against this project's database |
+| `make test` | Run the Vitest component tests in a container |
+| `make test-e2e` | Run the Playwright suite against the stack (Chromium included in the image) |
+| `make clean` | Remove everything, including the database volume |
+
+> On first run, `make up` copies `.env.docker.example` to `.env.docker` automatically.
+> Dependencies are installed inside the image (`bun install --frozen-lockfile`), so
+> after changing `bun.lock`/`package.json` you just run `make up` again: there are no
+> node_modules volumes that can go stale.
+
+**Tests without installing anything locally**
+
+```bash
+make test       # Vitest + React Testing Library (client)
+make test-e2e   # Playwright: builds the Playwright image, starts the stack,
+                # runs `bunx playwright test` and stops everything when it finishes
+```
+
+The HTML report and traces are written to `e2e/playwright-report` and
+`e2e/test-results` on the host. The first `make test-e2e` downloads Chromium and
+its OS dependencies, so that build takes a few minutes (it is cached afterwards).
+
+**Isolation from other projects on the same machine**
+
+This stack is self-contained, so it can run next to other projects that also use PostgreSQL:
+
+- Compose namespaces everything under the `helpdesk` project: its own network
+  (`helpdesk_default`), volumes (`helpdesk_pgdata`, `helpdesk_server_generated`)
+  and containers. No `container_name` is pinned, so a second copy can run with
+  `COMPOSE_PROJECT_NAME`/`-p` or `make up PROJECT=helpdesk2`.
+- **The database is not published on the host.** It is only reachable from the
+  `helpdesk` network, so it cannot collide with another project's Postgres on
+  5432. Use `make db` (or `docker compose --env-file .env.docker exec db psql -U
+  postgres -d helpdesk`) instead of a local client.
+- Each project can use its own database name and credentials via
+  `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` in `.env.docker`; Compose
+  derives `DATABASE_URL` from them so the two can never drift. They are applied
+  only when the data volume is first created (use `make clean` to change them).
+- Host ports are configurable in `.env.docker`: set `SERVER_PORT` / `CLIENT_PORT`
+  if 3002/5174 are already taken, and keep `BETTER_AUTH_URL` and
+  `TRUSTED_ORIGINS` in sync.
+- Only source paths are bind-mounted (`server/src`, `server/prisma`,
+  `client/src`, `client/public`, `index.html`, `vite.config.ts`, …). The whole
+  `server/` and `client/` directories are **not** mounted, so `server/.env` and
+  `client/.env` are never visible inside the containers: `.env.docker` is the only
+  configuration source. Changes to manifests or config files require `make up`.
+
+> The Prisma client for Alpine (musl) is generated inside the `server` container
+> and stored in the `helpdesk_server_generated` volume, never in `./server`. This
+> keeps the Debian engine used by `bun run dev` on the host intact.
+>
+> Containers run as the non-root `bun` user (uid/gid 1000, the default Linux user),
+> so bind-mounted files stay owned by your user.
 
 ---
 

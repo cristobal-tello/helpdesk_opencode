@@ -1,13 +1,32 @@
+# Dependencies and build output
 node_modules
 **/node_modules
 dist
 **/dist
+*.tsbuildinfo
+
+# The Prisma client is generated inside the image (both Dockerfiles run
+# `prisma generate`); never copy the host's engine into the build context.
+server/src/generated
+
+# Version control and logs
 .git
 .gitignore
 *.log
-.env
-.env.*
-!.env.example
+
+# Never ship secrets in the image. `server/.env` is bind-mounted at runtime by
+# Compose, so it must not be baked into a layer by `COPY server/ ./server/`.
+# Patterns without a leading `**/` only match the root, which is how the real
+# env file used to slip into the image.
+**/.env
+**/.env.*
+!**/.env*.example
+
+# Test artifacts
+**/test-results
+**/playwright-report
 e2e/test-results
 e2e/playwright-report
+
+# Local planning notes
 notes

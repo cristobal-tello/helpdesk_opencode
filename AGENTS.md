@@ -84,7 +84,7 @@ bunx playwright test
 - **Always wrap components that use TanStack Query** with the `renderWithQuery` helper from `@/test/render` (creates a fresh `QueryClient` with `retry: false`). Use `screen`/`waitFor` from `@testing-library/react`, not `render`.
 - **Mock axios** (components import `axios` and call `axios.get`/`axios.post` inside TanStack Query functions). Mock `get`/`post` as `vi.fn()`s via `vi.mock("axios", ...)` then `vi.mocked(axios)`.
 
-**Server**: `bun test` (none yet). **E2E**: Playwright in `e2e/` — requires running dev servers.
+**Server**: `bun test` (none yet). **E2E**: Playwright in `e2e/` — runs against the dev servers. With Docker, `make test` (Vitest) and `make test-e2e` (Playwright, Chromium baked into `e2e/Dockerfile`) run both suites in containers without local installs.
 
 ## Environment Variables (server/.env)
 Required: `DATABASE_URL`, `BETTER_AUTH_SECRET`, `OPENAI_API_KEY`, `SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`
