@@ -11,6 +11,14 @@ const userSelect = {
   createdAt: true,
 } as const;
 
+/** Better Auth credential accounts all use the same provider id. */
+const CREDENTIAL_PROVIDER_ID = "credential";
+
+/** Emails are stored lowercase so uniqueness checks are case-insensitive. */
+function normalizeEmail(email: string) {
+  return email.toLowerCase();
+}
+
 export function listUsers() {
   return prisma.user.findMany({
     select: userSelect,
@@ -32,7 +40,7 @@ export function createUser(input: { name: string; email: string; password: strin
     const id = crypto.randomUUID();
 
     const created = await tx.user.create({
-      data: { id, name, email, role: Role.agent },
+      data: { id, name, email: normalizeEmail(email), role: Role.agent },
       select: userSelect,
     });
 
@@ -40,12 +48,52 @@ export function createUser(input: { name: string; email: string; password: strin
       data: {
         id: crypto.randomUUID(),
         accountId: id,
-        providerId: "credential",
+        providerId: CREDENTIAL_PROVIDER_ID,
         userId: id,
         password: await hashPassword(password),
       },
     });
 
     return created;
+  });
+}
+
+/**
+ * Updates a user's public fields and, only when a non-empty password is given,
+ * its credential account password. The role is never touched.
+ *
+ * A missing user rejects with Prisma's P2025, mapped to 404 by the central
+ * error handler. Other errors (e.g. a duplicate email) bubble up as usual.
+ */
+export function updateUser(
+  id: string,
+  input: { name: string; email: string; password?: string },
+) {
+  const { name, email, password } = input;
+
+  return prisma.$transaction(async (tx) => {
+    const updated = await tx.user.update({
+      where: { id },
+      data: { name, email: normalizeEmail(email) },
+      select: userSelect,
+    });
+
+    if (password) {
+      const account = await tx.account.findFirst({
+        where: { userId: id, providerId: CREDENTIAL_PROVIDER_ID },
+        select: { id: true },
+      });
+
+      if (!account) {
+        throw Object.assign(new Error("Credential account not found"), { status: 404 });
+      }
+
+      await tx.account.update({
+        where: { id: account.id },
+        data: { password: await hashPassword(password) },
+      });
+    }
+
+    return updated;
   });
 }

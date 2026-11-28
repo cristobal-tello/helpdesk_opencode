@@ -3,12 +3,27 @@ import type { NextFunction, Request, Response } from "express";
 /** Prisma unique-constraint violation code (e.g. a duplicate user email). */
 const UNIQUE_VIOLATION = "P2002";
 
+/** Prisma "record not found" code (e.g. updating a user id that no longer exists). */
+const RECORD_NOT_FOUND = "P2025";
+
 type ErrorLike = {
   code?: unknown;
   status?: unknown;
   statusCode?: unknown;
   message?: unknown;
 };
+
+/** Known Prisma errors mapped once, instead of an `if` per endpoint error. */
+const PRISMA_ERROR_RESPONSES = new Map<
+  string,
+  { status: number; error: string }
+>([
+  [
+    UNIQUE_VIOLATION,
+    { status: 409, error: "A user with this email already exists" },
+  ],
+  [RECORD_NOT_FOUND, { status: 404, error: "User not found" }],
+]);
 
 function asErrorLike(err: unknown): ErrorLike {
   return typeof err === "object" && err !== null ? (err as ErrorLike) : {};
@@ -38,8 +53,13 @@ export function errorHandler(
 ): void {
   const error = asErrorLike(err);
 
-  if (error.code === UNIQUE_VIOLATION) {
-    res.status(409).json({ error: "A user with this email already exists" });
+  const mapped =
+    typeof error.code === "string"
+      ? PRISMA_ERROR_RESPONSES.get(error.code)
+      : undefined;
+
+  if (mapped) {
+    res.status(mapped.status).json({ error: mapped.error });
     return;
   }
 

@@ -3,15 +3,21 @@ import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import CreateUserDialog from "@/components/CreateUserDialog";
+import UserDialog from "@/components/UserDialog";
 import UsersTable, { type User } from "@/components/UsersTable";
 
 interface UsersResponse {
   users: User[];
 }
 
+/** One state value describes whichever dialog is currently open. */
+type DialogState =
+  | { type: "create" }
+  | { type: "edit"; user: User }
+  | null;
+
 export default function UsersPage() {
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [dialog, setDialog] = useState<DialogState>(null);
 
   const { data, isLoading, error } = useQuery<UsersResponse, Error>({
     queryKey: ["users"],
@@ -38,6 +44,7 @@ export default function UsersPage() {
       <UsersTable
         users={users}
         isLoading={isLoading}
+        onEdit={(user) => setDialog({ type: "edit", user })}
         action={
           isLoading ? (
             <div className="h-9 w-28 animate-pulse rounded bg-muted" />
@@ -46,7 +53,7 @@ export default function UsersPage() {
               <span className="text-sm text-muted-foreground">
                 {users.length} {users.length === 1 ? "user" : "users"}
               </span>
-              <Button onClick={() => setIsCreateOpen(true)}>
+              <Button onClick={() => setDialog({ type: "create" })}>
                 <Plus />
                 Add user
               </Button>
@@ -55,7 +62,16 @@ export default function UsersPage() {
         }
       />
 
-      <CreateUserDialog open={isCreateOpen} onOpenChange={setIsCreateOpen} />
+      {dialog && (
+        <UserDialog
+          key={dialog.type === "edit" ? dialog.user.id : "create"}
+          user={dialog.type === "edit" ? dialog.user : null}
+          open
+          onOpenChange={(open) => {
+            if (!open) setDialog(null);
+          }}
+        />
+      )}
     </div>
   );
 }

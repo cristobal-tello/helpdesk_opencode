@@ -1,1 +1,1 @@
-export { createUser, listUsers } from "./users.service";
+export { createUser, listUsers, updateUser } from "./users.service";

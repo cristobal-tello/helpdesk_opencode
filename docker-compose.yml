@@ -7,7 +7,7 @@ name: helpdesk
 
 services:
   db:
-    image: postgres:16-alpine
+    image: postgres:18-alpine
     restart: unless-stopped
     environment:
       # Per-project database identity. Every project gets its own container,
@@ -16,7 +16,10 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
       POSTGRES_DB: ${POSTGRES_DB:-helpdesk}
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # PG18+ keeps PGDATA at /var/lib/postgresql/18/docker, so the named volume
+      # must be mounted one level up (the image declares /var/lib/postgresql).
+      # Mounting the old /var/lib/postgresql/data path makes the entrypoint fail.
+      - pgdata:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-helpdesk}"]
       interval: 5s

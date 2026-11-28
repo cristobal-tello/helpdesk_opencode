@@ -67,8 +67,23 @@ bun run test:e2e:ui
 - Try/Catch is endpoint is not necesassary in express 5. It's automatically handle rejected promises. Make sure we don't use and clean the code where it is used and metion in claude.md
 - Move all user related endpoint to a separate module
 
-# 5.8 (not done yet)
+# 5.8
 - use react hook form and zod for adding a new user. Mention this in AGENTS.md. 
 - createUserSchema already exist on the server. Extract that into a separate module in a package named 'core' and reference it in both client and server. Update AGENTS.md and add instrutions for defining zod schemas in the 'core' package and referencing them into both client and server. 
 - Extract the user form from userspage and put it into a separate module
 - Extract the users table and put it a separate module.
+
+ #5.9
+ - Write unit test for the user page to make sure that when the button is cleid dialog is show. And that is gets hidden when we click outside or press the esc button. 
+ - Write the unit test for the create user form
+
+#5.10 
+- In plan mode, add the ability to edit user. In the user table, add an edit button with an icon to eadch row. When it clicked , show the user form in a dialog box populated with user data. If the password is provied, use it to chante the users password. Otherwise, don't change the password.
+
+#5.11
+- In server, check put endopint with /:id method. There are some errors that seem to similar and there are  duplicate in a few endpoints, could you refactor?
+
+#5.12
+- In client part, in the UsesPage.tsx, having 2 separate state variables for tracknig data is odd. Consolidate into one. We need also one dialog instance here.
+
+

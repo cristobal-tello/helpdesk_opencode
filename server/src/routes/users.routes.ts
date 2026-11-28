@@ -1,7 +1,13 @@
 import { Router, Request, Response } from "express";
-import { createUserSchema } from "core";
+import {
+  createUserSchema,
+  updateUserSchema,
+  type CreateUserInput,
+  type UpdateUserInput,
+} from "core";
 import { requireAdmin } from "../middleware/auth";
-import { createUser, listUsers } from "../modules/users";
+import { validateBody, validatedBody } from "../middleware/validate-body";
+import { createUser, listUsers, updateUser } from "../modules/users";
 
 const router: Router = Router();
 
@@ -11,21 +17,30 @@ router.get("/", requireAdmin, async (_req: Request, res: Response) => {
   res.json({ users });
 });
 
-router.post("/", requireAdmin, async (req: Request, res: Response) => {
-  // Shared with the client "Add user" form — see AGENTS.md.
-  const parsed = createUserSchema.safeParse(req.body);
+router.post(
+  "/",
+  requireAdmin,
+  validateBody(createUserSchema),
+  async (req: Request, res: Response) => {
+    // Schema comes from `core`, shared with the "Add user" form — see AGENTS.md.
+    const { name, email, password } = validatedBody<CreateUserInput>(req);
+    const user = await createUser({ name, email, password });
 
-  if (!parsed.success) {
-    res.status(400).json({
-      error: parsed.error.issues[0]?.message ?? "Invalid request body",
-    });
-    return;
-  }
+    res.status(201).json({ user });
+  },
+);
 
-  const { name, email, password } = parsed.data;
-  const user = await createUser({ name, email: email.toLowerCase(), password });
+router.patch(
+  "/:id",
+  requireAdmin,
+  validateBody(updateUserSchema),
+  async (req: Request, res: Response) => {
+    // Same validation middleware as create, with the update schema — see AGENTS.md.
+    const { name, email, password } = validatedBody<UpdateUserInput>(req);
+    const user = await updateUser(String(req.params.id), { name, email, password });
 
-  res.status(201).json({ user });
-});
+    res.json({ user });
+  },
+);
 
 export default router;

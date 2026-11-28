@@ -160,4 +160,93 @@ describe("UsersPage", () => {
     ).toBeInTheDocument();
     expect(mockedAxios.post).not.toHaveBeenCalled();
   });
+
+  it("shows the create-user dialog when Add user is clicked", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+
+    await user.click(
+      await screen.findByRole("button", { name: /add user/i }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: /create user/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toBeInTheDocument();
+  });
+
+  it("hides the create-user dialog when clicking outside", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: /add user/i }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: /create user/i });
+
+    const backdrop = document.querySelector<HTMLElement>(
+      '[data-slot="dialog-overlay"]',
+    );
+    expect(backdrop).not.toBeNull();
+    await user.click(backdrop!);
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  });
+
+  it("hides the create-user dialog when Escape is pressed", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: /add user/i }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: /create user/i });
+
+    await user.keyboard("{Escape}");
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  });
+
+  it("opens the edit dialog populated with the clicked user", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Agent User" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: /edit user/i }),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Name")).toHaveValue("Agent User");
+    expect(screen.getByLabelText("Email address")).toHaveValue("agent@helpdesk.com");
+    expect(screen.getByLabelText("Password")).toHaveValue("");
+  });
+
+  it("renders only one dialog instance at a time", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: /add user/i }),
+    );
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+
+    await user.keyboard("{Escape}");
+    await waitFor(() =>
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
+    );
+
+    await user.click(
+      await screen.findByRole("button", { name: "Edit Agent User" }),
+    );
+    expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
 });

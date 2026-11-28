@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Shield, User as UserIcon } from "lucide-react";
+import { Pencil, Shield, User as UserIcon } from "lucide-react";
 import { Role } from "@/lib/roles";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardAction,
@@ -57,10 +58,12 @@ export default function UsersTable({
   users,
   isLoading = false,
   action,
+  onEdit,
 }: {
   users: User[];
   isLoading?: boolean;
   action?: ReactNode;
+  onEdit: (user: User) => void;
 }) {
   return (
     <Card>
@@ -94,6 +97,15 @@ export default function UsersTable({
                   <span className="text-sm text-muted-foreground">
                     {new Date(user.createdAt).toLocaleDateString()}
                   </span>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={`Edit ${user.name}`}
+                    onClick={() => onEdit(user)}
+                  >
+                    <Pencil />
+                  </Button>
                 </div>
               </li>
             ))}
