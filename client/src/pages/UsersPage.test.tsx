@@ -10,6 +10,8 @@ vi.mock("axios", () => {
   const mockAxios = {
     get: vi.fn(),
     post: vi.fn(),
+    patch: vi.fn(),
+    delete: vi.fn(),
     create: vi.fn(() => mockAxios),
   };
   return { default: mockAxios };
@@ -248,5 +250,89 @@ describe("UsersPage", () => {
       await screen.findByRole("button", { name: "Edit Agent User" }),
     );
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
+  });
+
+  it("asks for confirmation before deleting a user", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Delete Agent User" }),
+    );
+
+    expect(
+      await screen.findByRole("dialog", { name: /delete user/i }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/signed out immediately/i),
+    ).toBeInTheDocument();
+    expect(mockedAxios.delete).not.toHaveBeenCalled();
+  });
+
+  it("cancels deletion without calling the API", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Delete Agent User" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: /delete user/i });
+
+    await user.click(
+      screen.getByRole("button", { name: /^cancel$/i }),
+    );
+
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+    expect(mockedAxios.delete).not.toHaveBeenCalled();
+  });
+
+  it("deletes the user after confirmation", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    mockedAxios.delete.mockResolvedValue({ data: { ok: true } });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Delete Agent User" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: /delete user/i });
+
+    await user.click(
+      screen.getByRole("button", { name: /^delete user$/i }),
+    );
+
+    await waitFor(() => {
+      expect(mockedAxios.delete).toHaveBeenCalledWith("/api/users/2", {
+        withCredentials: true,
+      });
+    });
+    await waitFor(() => expect(dialog).not.toBeInTheDocument());
+  });
+
+  it("shows a server error and keeps the dialog open when deletion fails", async () => {
+    mockedAxios.get.mockResolvedValue({ data: { users: mockUsers } });
+    mockedAxios.delete.mockRejectedValue({
+      response: { data: { error: "Admins cannot be deleted" } },
+    });
+    const user = userEvent.setup();
+    renderWithQuery(<UsersPage />);
+
+    await user.click(
+      await screen.findByRole("button", { name: "Delete Agent User" }),
+    );
+    await screen.findByRole("dialog", { name: /delete user/i });
+
+    await user.click(
+      screen.getByRole("button", { name: /^delete user$/i }),
+    );
+
+    expect(
+      await screen.findByText("Admins cannot be deleted"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("dialog", { name: /delete user/i }),
+    ).toBeInTheDocument();
   });
 });

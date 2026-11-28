@@ -5,5 +5,5 @@ export default function CreateUserDialog(props: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  return <UserDialog {...props} />;
+  return <UserDialog mode={{ type: "create" }} {...props} />;
 }

@@ -10,6 +10,22 @@ export const auth = betterAuth({
     expiresIn: 60 * 60 * 8,
     updateAge: 60 * 15,
   },
+  databaseHooks: {
+    session: {
+      create: {
+        // Soft-deleted users keep their credential account, so block any new
+        // session for them. Their existing sessions are deleted by deleteUser().
+        before: async (session) => {
+          const user = await prisma.user.findUnique({
+            where: { id: String(session.userId) },
+            select: { deletedAt: true },
+          });
+
+          return user?.deletedAt ? false : undefined;
+        },
+      },
+    },
+  },
   trustedOrigins: process.env.TRUSTED_ORIGINS?.split(",") ?? [],
   advanced: {
     cookiePrefix: "helpdesk",

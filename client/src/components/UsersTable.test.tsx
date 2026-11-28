@@ -24,7 +24,7 @@ const users: User[] = [
 
 describe("UsersTable", () => {
   it("renders one labelled edit button per row", () => {
-    render(<UsersTable users={users} onEdit={() => {}} />);
+    render(<UsersTable users={users} onEdit={() => {}} onDelete={() => {}} />);
 
     expect(screen.getAllByRole("button", { name: /^edit /i })).toHaveLength(2);
     expect(
@@ -38,10 +38,31 @@ describe("UsersTable", () => {
   it("calls onEdit with the user from the clicked row", async () => {
     const user = userEvent.setup();
     const onEdit = vi.fn();
-    render(<UsersTable users={users} onEdit={onEdit} />);
+    render(<UsersTable users={users} onEdit={onEdit} onDelete={() => {}} />);
 
     await user.click(screen.getByRole("button", { name: "Edit Agent User" }));
 
     expect(onEdit).toHaveBeenCalledWith(users[1]);
+  });
+
+  it("only offers deletion for agents", () => {
+    render(<UsersTable users={users} onEdit={() => {}} onDelete={() => {}} />);
+
+    expect(
+      screen.queryByRole("button", { name: "Delete Admin User" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: "Delete Agent User" }),
+    ).toBeInTheDocument();
+  });
+
+  it("calls onDelete with the user from the clicked row", async () => {
+    const user = userEvent.setup();
+    const onDelete = vi.fn();
+    render(<UsersTable users={users} onEdit={() => {}} onDelete={onDelete} />);
+
+    await user.click(screen.getByRole("button", { name: "Delete Agent User" }));
+
+    expect(onDelete).toHaveBeenCalledWith(users[1]);
   });
 });

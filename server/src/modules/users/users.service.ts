@@ -19,8 +19,14 @@ function normalizeEmail(email: string) {
   return email.toLowerCase();
 }
 
+/** Error carrying an HTTP status the central error handler can preserve. */
+function httpError(status: number, message: string) {
+  return Object.assign(new Error(message), { status });
+}
+
 export function listUsers() {
   return prisma.user.findMany({
+    where: { deletedAt: null },
     select: userSelect,
     orderBy: { createdAt: "desc" },
   });
@@ -73,7 +79,7 @@ export function updateUser(
 
   return prisma.$transaction(async (tx) => {
     const updated = await tx.user.update({
-      where: { id },
+      where: { id, deletedAt: null },
       data: { name, email: normalizeEmail(email) },
       select: userSelect,
     });
@@ -85,7 +91,7 @@ export function updateUser(
       });
 
       if (!account) {
-        throw Object.assign(new Error("Credential account not found"), { status: 404 });
+        throw httpError(404, "Credential account not found");
       }
 
       await tx.account.update({
@@ -95,5 +101,37 @@ export function updateUser(
     }
 
     return updated;
+  });
+}
+
+/**
+ * Soft-deletes an agent: the row is kept with `deletedAt` set, and all of its
+ * sessions are removed in the same transaction so any logged-in session dies
+ * immediately. Admins can never be deleted; a missing/already-deleted id is 404.
+ */
+export async function deleteUser(id: string) {
+  const user = await prisma.user.findUnique({
+    where: { id },
+    select: { role: true, deletedAt: true },
+  });
+
+  if (!user || user.deletedAt) {
+    throw httpError(404, "User not found");
+  }
+
+  if (user.role === Role.admin) {
+    throw httpError(403, "Admins cannot be deleted");
+  }
+
+  return prisma.$transaction(async (tx) => {
+    const deleted = await tx.user.update({
+      where: { id, deletedAt: null },
+      data: { deletedAt: new Date() },
+      select: userSelect,
+    });
+
+    await tx.session.deleteMany({ where: { userId: id } });
+
+    return deleted;
   });
 }

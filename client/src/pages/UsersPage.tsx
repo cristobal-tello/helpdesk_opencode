@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import axios from "axios";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import UserDialog from "@/components/UserDialog";
+import UserDialog, { type UserDialogMode } from "@/components/UserDialog";
 import UsersTable, { type User } from "@/components/UsersTable";
 
 interface UsersResponse {
@@ -11,10 +11,7 @@ interface UsersResponse {
 }
 
 /** One state value describes whichever dialog is currently open. */
-type DialogState =
-  | { type: "create" }
-  | { type: "edit"; user: User }
-  | null;
+type DialogState = UserDialogMode | null;
 
 export default function UsersPage() {
   const [dialog, setDialog] = useState<DialogState>(null);
@@ -45,6 +42,7 @@ export default function UsersPage() {
         users={users}
         isLoading={isLoading}
         onEdit={(user) => setDialog({ type: "edit", user })}
+        onDelete={(user) => setDialog({ type: "delete", user })}
         action={
           isLoading ? (
             <div className="h-9 w-28 animate-pulse rounded bg-muted" />
@@ -64,8 +62,12 @@ export default function UsersPage() {
 
       {dialog && (
         <UserDialog
-          key={dialog.type === "edit" ? dialog.user.id : "create"}
-          user={dialog.type === "edit" ? dialog.user : null}
+          key={
+            dialog.type === "create"
+              ? "create"
+              : `${dialog.type}-${dialog.user.id}`
+          }
+          mode={dialog}
           open
           onOpenChange={(open) => {
             if (!open) setDialog(null);

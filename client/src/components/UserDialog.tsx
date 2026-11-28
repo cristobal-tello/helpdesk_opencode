@@ -21,6 +21,11 @@ import {
 } from "@/components/ui/dialog";
 import type { User } from "./UsersTable";
 
+export type UserDialogMode =
+  | { type: "create" }
+  | { type: "edit"; user: User }
+  | { type: "delete"; user: User };
+
 function editDefaults(user: User | null): UpdateUserInput {
   return {
     name: user?.name ?? "",
@@ -30,23 +35,23 @@ function editDefaults(user: User | null): UpdateUserInput {
 }
 
 /**
- * The single user dialog used by `UsersPage`.
- *
- * `user === null` means create mode; a user means edit mode. Both forms and
- * mutations are created up front (React hooks can't be conditional), but only
- * the active mode's form is rendered and submitted.
+ * The single dialog used by `UsersPage`. `mode` decides whether it shows the
+ * create form, the edit form, or the delete confirmation. All hooks are created
+ * unconditionally; only the active mode's UI is rendered.
  */
 export default function UserDialog({
-  user = null,
+  mode,
   open,
   onOpenChange,
 }: {
-  user?: User | null;
+  mode: UserDialogMode;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
-  const isEditing = user !== null;
+  const user = mode.type === "create" ? null : mode.user;
+  const isEditing = mode.type === "edit";
+  const isDeleting = mode.type === "delete";
 
   const createForm = useForm<CreateUserInput>({
     resolver: zodResolver(createUserSchema),
@@ -64,6 +69,7 @@ export default function UserDialog({
       editForm.reset(editDefaults(user));
       createMutation.reset();
       editMutation.reset();
+      deleteMutation.reset();
     }
     onOpenChange(next);
   }
@@ -96,11 +102,68 @@ export default function UserDialog({
     },
   });
 
-  const form = isEditing ? editForm : createForm;
-  const mutation = isEditing ? editMutation : createMutation;
-  const serverError = getErrorMessage(mutation.error);
-  const isPending = mutation.isPending;
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      if (mode.type !== "delete") throw new Error("No user selected");
 
+      await axios.delete(`/api/users/${mode.user.id}`, { withCredentials: true });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["users"] });
+      handleOpenChange(false);
+    },
+  });
+
+  const activeMutation = isDeleting
+    ? deleteMutation
+    : isEditing
+      ? editMutation
+      : createMutation;
+  const serverError = getErrorMessage(activeMutation.error);
+  const isPending = activeMutation.isPending;
+
+  if (isDeleting) {
+    return (
+      <Dialog open={open} onOpenChange={handleOpenChange}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Delete user</DialogTitle>
+            <DialogDescription>
+              Are you sure you want to delete {mode.user.name}? They will be
+              signed out immediately. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+
+          {serverError && (
+            <div className="rounded-md bg-destructive/10 p-3">
+              <p className="text-sm text-destructive">{serverError}</p>
+            </div>
+          )}
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => handleOpenChange(false)}
+              disabled={isPending}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              onClick={() => deleteMutation.mutate()}
+              disabled={isPending}
+            >
+              {isPending ? "Deleting..." : "Delete user"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    );
+  }
+
+  const form = isEditing ? editForm : createForm;
   const onSubmit = isEditing
     ? editForm.handleSubmit((values) => editMutation.mutate(values))
     : createForm.handleSubmit((values) => createMutation.mutate(values));

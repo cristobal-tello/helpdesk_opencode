@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Pencil, Shield, User as UserIcon } from "lucide-react";
+import { Pencil, Shield, Trash2, User as UserIcon } from "lucide-react";
 import { Role } from "@/lib/roles";
 import { Button } from "@/components/ui/button";
 import {
@@ -59,11 +59,13 @@ export default function UsersTable({
   isLoading = false,
   action,
   onEdit,
+  onDelete,
 }: {
   users: User[];
   isLoading?: boolean;
   action?: ReactNode;
   onEdit: (user: User) => void;
+  onDelete: (user: User) => void;
 }) {
   return (
     <Card>
@@ -106,6 +108,17 @@ export default function UsersTable({
                   >
                     <Pencil />
                   </Button>
+                  {user.role !== Role.admin && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      aria-label={`Delete ${user.name}`}
+                      onClick={() => onDelete(user)}
+                    >
+                      <Trash2 />
+                    </Button>
+                  )}
                 </div>
               </li>
             ))}

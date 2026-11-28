@@ -11,5 +11,13 @@ export default function EditUserDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  return <UserDialog user={user} open={open} onOpenChange={onOpenChange} />;
+  if (!user) return null;
+
+  return (
+    <UserDialog
+      mode={{ type: "edit", user }}
+      open={open}
+      onOpenChange={onOpenChange}
+    />
+  );
 }

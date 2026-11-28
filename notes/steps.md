@@ -86,4 +86,5 @@ bun run test:e2e:ui
 #5.12
 - In client part, in the UsesPage.tsx, having 2 separate state variables for tracknig data is odd. Consolidate into one. We need also one dialog instance here.
 
-
+#5.13
+- Add the ability to delete users but using soft delete technique. But note admin cannot be delete. But when user attempt to delete show modal confirmation. Note when an user is delete, if it is login it must "logout" automatically at this moment (delete sessions)

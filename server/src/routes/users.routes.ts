@@ -7,7 +7,7 @@ import {
 } from "core";
 import { requireAdmin } from "../middleware/auth";
 import { validateBody, validatedBody } from "../middleware/validate-body";
-import { createUser, listUsers, updateUser } from "../modules/users";
+import { createUser, deleteUser, listUsers, updateUser } from "../modules/users";
 
 const router: Router = Router();
 
@@ -42,5 +42,11 @@ router.patch(
     res.json({ user });
   },
 );
+
+router.delete("/:id", requireAdmin, async (req: Request, res: Response) => {
+  await deleteUser(String(req.params.id));
+
+  res.json({ ok: true });
+});
 
 export default router;
