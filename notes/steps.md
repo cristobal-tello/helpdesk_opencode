@@ -88,3 +88,12 @@ bun run test:e2e:ui
 
 #5.13
 - Add the ability to delete users but using soft delete technique. But note admin cannot be delete. But when user attempt to delete show modal confirmation. Note when an user is delete, if it is login it must "logout" automatically at this moment (delete sessions)
+
+#5.14
+- Just code review
+
+#5.15
+- Write e2e test for the user managament. But only focus on happy path. Include test form all the crud operations.
+- Run all e2e tests.
+- Run manually bun run test:e2e
+- Run unit tests
